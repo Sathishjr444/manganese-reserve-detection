@@ -1,0 +1,54 @@
+
+import pandas as pd
+import joblib
+
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.metrics import accuracy_score, classification_report
+
+# Load dataset
+data = pd.read_csv("data/manganese_samples.csv")
+
+# Input features
+features = [
+    "B2", "B3", "B4", "B8",
+    "B11", "B12",
+    "NDVI", "elevation", "slope"
+]
+
+X = data[features]
+y = data["label"]
+
+# Split dataset
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+
+# Create ML pipeline
+model = Pipeline([
+    ("imputer", SimpleImputer(strategy="median")),
+    ("classifier", RandomForestClassifier(
+        n_estimators=150,
+        random_state=42,
+        class_weight="balanced"
+    ))
+])
+
+# Train model
+model.fit(X_train, y_train)
+
+# Evaluate model
+predictions = model.predict(X_test)
+
+print("Model Accuracy:", accuracy_score(y_test, predictions))
+print(classification_report(y_test, predictions))
+
+# Save trained model
+joblib.dump(model, "models/manganese_model.pkl")
+
+print("Model saved successfully!")
